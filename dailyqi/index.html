@@ -184,7 +184,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     const hpR = [hip[0] + px[0] * hw, hip[1] + px[1] * hw];
     const hpL = [hip[0] - px[0] * hw, hip[1] - px[1] * hw];
     const hd = lean + d0(p.head);
-    const head = [neck[0] + Math.sin(hd * R) * L.neck, neck[1] - Math.cos(hd * R) * L.neck - shrug * 0.3];
+    const head = [neck[0] + Math.sin(hd * R) * L.neck, neck[1] - Math.cos(hd * R) * L.neck - shrug * 0.3 + d0(p.nod)];
     const J = { hip, neck, shR, shL, hpR, hpL, head };
     const g = (k, side) => { const x = p[k + side] !== undefined ? p[k + side] : p[k + 'R']; return x === undefined && (k === 'a' || k === 'f') ? 6 : x; };
     for (const s of ['R', 'L']) {
@@ -203,11 +203,14 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
   function points(move, J) {
     // points that can touch the ground, with radius
     const pts = [];
-    const push = (p, r) => p && pts.push([p[0], p[1] + r]);
+    const lift = move.lift || {};
+    const P = (k, r) => J[k] && pts.push([J[k][0], J[k][1] + r + (lift[k] || 0)]);
     if (move.view === 'front') {
-      push(J.aR, 4); push(J.aL, 4); push(J.tR, 4); push(J.tL, 4);
+      P('aR', 4); P('aL', 4); P('tR', 4); P('tL', 4);
+      if (move.rot || move.lie) { for (const k of ['hip', 'neck', 'shR', 'shL', 'hpR', 'hpL', 'eR', 'eL', 'hR', 'hL', 'kR', 'kL']) P(k, k === 'hip' || k === 'neck' ? 13 : 6); P('head', L.head); }
       return pts;
     }
+    const push = (p, r) => { const k = Object.keys(J).find((q) => J[q] === p); P(k, r); };
     push(J.tN, 3.5); push(J.tF, 3.5); push(J.aN, 5); push(J.aF, 5);
     if (!move.chair) {
       push(J.kN, 6); push(J.kF, 6); push(J.hN, 5); push(J.hF, 5);
@@ -236,18 +239,24 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
 
   const VW = 200, VH = 170, GROUND = 150;
 
+  const CLOSE = { hand: 1, handTop: 1, hands: 1, foot: 1, footTop: 1 };
   function prepare(move) {
     if (move._prep) return move._prep;
+    if (CLOSE[move.view]) { move._prep = { frames: move.frames, t: { sc: 1, tx: 100, ty: 88 }, bx: [-90, 90], close: true }; return move._prep; }
     const fn = move.view === 'front' ? front : side;
     const frames = move.frames.map((p) => {
-      const J = fn(Object.assign({}, move.base || {}, p));
+      const pp = Object.assign({}, move.base || {}, p);
+      const J = fn(pp);
+      const rot = pp.rot !== undefined ? pp.rot : move.rot;
+      if (rot) { const c = Math.cos(rot * R), sn = Math.sin(rot * R); for (const k in J) { const [x, y] = J[k]; J[k] = [x * c - y * sn, x * sn + y * c]; } }
       // ground
       const ys = points(move, J).map((q) => q[1]);
       const low = Math.max.apply(null, ys);
       let dx = 0;
       const anc = move.anchor || (move.view === 'front' ? 'hip' : 'aF');
       if (anc !== 'none' && J[anc]) dx = -J[anc][0];
-      for (const k in J) J[k] = [J[k][0] + dx, J[k][1] - low];
+      const air = d0(pp.air);
+      for (const k in J) J[k] = [J[k][0] + dx, J[k][1] - low - air];
       return J;
     });
     // common horizontal centering + scale
@@ -257,7 +266,12 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
     }
     if (move.chair) x0 = Math.min(x0, -30);
-    if (move.wall) x0 = Math.min(x0, -30);
+    if (move.wall === true || move.wall === 'back') x0 = Math.min(x0, -30);
+    if (move.wall === 'front' || move.door || move.counter || move.table) x1 += 30;
+    if (move.post) { if (move.post === 'back') x0 -= 50; else x1 += 50; }
+    if (move.step) x1 += 14;
+    if (move.bar) y0 -= 12;
+    if (move.inset) x1 += 85;
     if (move.tread) { x0 = Math.min(x0, -60); x1 = Math.max(x1, 70); y0 = Math.min(y0, -125); }
     let t;
     if (move.crop === 'upper') {
@@ -269,7 +283,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       const sc = Math.min(1.15, VW / w, (GROUND - 6) / h);
       t = { sc, tx: VW / 2 - ((x0 + x1) / 2) * sc, ty: GROUND };
     }
-    move._prep = { frames, t, bx: [x0, x1] };
+    move._prep = { frames, t, bx: [x0, x1], chair0: frames[0].hip.slice() };
     return move._prep;
   }
 
@@ -372,31 +386,204 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
         s += `<line x1="52" y1="${gy - 2}" x2="68" y2="${gy - 82}" stroke="${C.tread}" stroke-width="5" stroke-linecap="round"/>`;
         s += `<rect x="56" y="${gy - 96}" width="26" height="14" rx="4" fill="${C.tread}"/>`;
       }
-      if (move.wall) { const wx = Math.min(J.hip[0], J.sh[0]) - 13; s += `<rect x="${(wx - 8).toFixed(1)}" y="-170" width="8" height="170" fill="${C.chair}" opacity=".55"/>`; }
+      if (move.wall === true || move.wall === 'back') { const wx = Math.min(J.hip[0], J.sh[0]) - 13; s += `<rect x="${(wx - 8).toFixed(1)}" y="-170" width="8" height="170" fill="${C.chair}" opacity=".55"/>`; }
+      if (move.wall === 'front' || move.door) { const xs = [J.hN, J.hF, J.tN, J.hR, J.hL].filter(Boolean).map((p) => p[0]); const wx = (move.wallX !== undefined ? move.wallX : Math.max.apply(null, xs) + 6); s += `<rect x="${wx.toFixed(1)}" y="-170" width="${move.door ? 5 : 8}" height="170" fill="${C.chair}" opacity=".55"/>`; }
+      if (move.step) { const f = J[move.step.at || 'aN']; const h = move.step.h || 16; s += `<rect x="${(f[0] - 18).toFixed(1)}" y="${-h}" width="40" height="${h}" rx="2" fill="${C.chair}" opacity=".8"/>`; }
+      if (move.roller) { const r = J[move.roller]; s += `<circle cx="${r[0].toFixed(1)}" cy="-10" r="10" fill="${C.tread}"/>`; }
+      if (move.ball) { const r = J[move.ball]; s += `<circle cx="${(r[0] + 6).toFixed(1)}" cy="-5" r="5" fill="#e8833a"/>`; }
+      if (move.counter) { const h = J[move.counter]; s += `<rect x="${(h[0] - 6).toFixed(1)}" y="${(h[1] + 5).toFixed(1)}" width="48" height="${(-h[1] - 5).toFixed(1)}" rx="2" fill="${C.chair}" opacity=".7"/>`; }
+      if (move.table) { const h = J.hN; const y = h[1] - 2; s += `<rect x="${(h[0] - 40).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="70" height="5" rx="2" fill="${C.chair}"/>` + seg([h[0] - 36, y], [h[0] - 36, 0], 4, C.chair) + seg([h[0] + 26, y], [h[0] + 26, 0], 4, C.chair); }
+      if (move.block) { const b = J[move.block]; s += `<rect x="${(b[0] - 16).toFixed(1)}" y="${(b[1] + 9).toFixed(1)}" width="32" height="${Math.max(2, -b[1] - 9).toFixed(1)}" rx="3" fill="${C.chair}" opacity=".8"/>`; }
       if (move.chair) {
-        const hx = J.hip[0], hy = J.hip[1] + 11;
+        const c0 = move.chair === 'fix' ? move._prep.chair0 : J.hip;
+        const hx = c0[0], hy = c0[1] + 11;
         s += `<rect x="${(hx - 26).toFixed(1)}" y="${hy.toFixed(1)}" width="34" height="5" rx="2" fill="${C.chair}"/>`;
         s += seg([hx - 22, hy + 3], [hx - 22, gy], 4, C.chair) + seg([hx + 4, hy + 3], [hx + 4, gy], 4, C.chair);
         s += seg([hx - 24, hy + 2], [hx - 28, hy - 46], 5, C.chair);
       }
     }
+    if (move.bar) { const hs = [J.hN, J.hF, J.hR, J.hL].filter(Boolean); const y = Math.min.apply(null, hs.map((p) => p[1])) - 4; const xc = hs.reduce((a, p) => a + p[0], 0) / hs.length; s += seg([xc - 45, y], [xc + 45, y], 5, C.tread); }
     return s;
+  }
+
+  // props drawn on top of the body
+  function props(move, J) {
+    let s = '';
+    const st = move.stick;
+    if (st) {
+      if (st === 'hands') {
+        if (J.hR) { const a = J.hR, b = J.hL; const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; s += seg([a[0] - dx / n * 22, a[1] - dy / n * 22], [b[0] + dx / n * 22, b[1] + dy / n * 22], 4, C.chair); }
+        else s += `<circle cx="${J.hN[0].toFixed(1)}" cy="${J.hN[1].toFixed(1)}" r="4" fill="${C.chair}" stroke="#7a6650" stroke-width="1.5"/>`;
+      } else if (st === 'spine') {
+        const d = [J.sh[0] - J.hip[0], J.sh[1] - J.hip[1]]; const n = Math.hypot(d[0], d[1]); const u = [d[0] / n, d[1] / n]; const b = [u[1], -u[0]];
+        const o = 15; s += seg([J.hip[0] + b[0] * o - u[0] * 14, J.hip[1] + b[1] * o - u[1] * 14], [J.head[0] + b[0] * o + u[0] * 16, J.head[1] + b[1] * o + u[1] * 16], 4, C.chair);
+      } else if (st.at) {
+        const h = J[st.at], a = (st.ang || 0) * R, len = st.len || 80, off = st.off === undefined ? 0.5 : st.off;
+        const u = [Math.sin(a), -Math.cos(a)];
+        s += seg([h[0] - u[0] * len * off, h[1] - u[1] * len * off], [h[0] + u[0] * len * (1 - off), h[1] + u[1] * len * (1 - off)], 4, C.chair);
+      }
+    }
+    if (move.band) {
+      const bc = '#d0573a';
+      if (move.band === 'hands') { const a = J.hR || J.hN, b = J.hL || J.hF; s += seg(a, b, 3, bc); }
+      else if (move.band === 'knees') s += seg(J.kR || J.kN, J.kL || J.kF, 4, bc);
+      else if (move.band === 'ankles') s += seg(J.aR || J.aN, J.aL || J.aF, 4, bc);
+      else if (move.band === 'post' || move.band === 'postLow') { const h = move.band === 'postLow' ? (J.aN || J.aR) : (J.hN || J.hR); const px = move.post === 'back' ? h[0] - 55 : h[0] + 55; const py = move.band === 'postLow' ? -14 : h[1]; s += seg(h, [px, py], 3, bc) + `<rect x="${(px - 3).toFixed(1)}" y="-120" width="6" height="120" fill="${C.tread}"/>`; }
+    }
+    if (move.strap) s += seg(J[move.strap[0]], J[move.strap[1]], 2.5, '#d0573a');
+    if (move.mball) { const a = J.hN || J.hR, b = J.hF || J.hL; s += `<circle cx="${((a[0] + b[0]) / 2).toFixed(1)}" cy="${((a[1] + b[1]) / 2).toFixed(1)}" r="11" fill="#7a4fb0"/>`; }
+    if (move.equip === 'db1') s += dumbbell(J.hN, true);
+    if (move.equip === 'dbR') s += dumbbell(J.hR, true);
+    if (move.equip === 'kbR') s += kettlebell(J.hR, [J.hR[0] - J.eR[0], J.hR[1] - J.eR[1]]);
+    if (move.equip === 'kbRack') s += kettlebell(J.hR || J.hN, null, true);
+    if (move.equip === 'dbHips') { const h = J.hip; s += dumbbell([h[0], h[1] - 13], true); }
+    if (move.equip === 'db2v') { s += dumbbell(J.hN, false) ; }
+    return s;
+  }
+
+  // ───────── close-ups (hand / foot) ─────────
+  const SK = '#2f4858', SK2 = '#5f7a89', SKP = '#8aa3b0';
+  function rotP(p, a) { const c = Math.cos(a * R), s = Math.sin(a * R); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }
+  function handTop(p) {
+    // forearm from left, hand pointing right, seen from above (palm down) or below (palm up)
+    const dev = d0(p.dev), sp = d0(p.spread), up = p.palm === 'up';
+    let s = seg([-80, 0], [-10, 0], 22, SK);
+    const g = (x, y) => rotP([x, y], dev);
+    const pc = up ? SK2 : SK;
+    const P1 = g(-10, 0), P2 = g(22, 0);
+    s += seg(P1, P2, 30, pc);
+    if (up) s += circ(g(6, 0), 8, SKP);
+    const thumbY = up ? 15 : -15;
+    if (p.fist) {
+      s += seg(g(22, -10), g(22, 10), 18, pc);
+      if (p.thumb !== 'out') s += seg(g(4, thumbY), g(22, thumbY * 0.15), 8, pc);
+    } else {
+      const ys = [-11, -3.6, 3.6, 11], ls = [24, 29, 27, 21];
+      ys.forEach((y, i) => { const a = dev + sp * (i - 1.5); const b = g(26, y); const e = [b[0] + Math.cos(a * R) * ls[i] * (p.curl ? 0.45 : 1), b[1] + Math.sin(a * R) * ls[i] * (p.curl ? 0.45 : 1)]; s += seg(b, e, 7, pc); });
+      const ta = dev + (thumbY < 0 ? -1 : 1) * (p.thumb === 'out' ? 85 : 40);
+      const tb = g(4, thumbY); s += seg(tb, [tb[0] + Math.cos(ta * R) * 20, tb[1] + Math.sin(ta * R) * 20], 8, pc);
+    }
+    return s;
+  }
+  function holdObj(at, h) {
+    if (h === 'db') return `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="13" fill="${C.db}"/><circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="4" fill="#9aa"/>`;
+    if (h === 'towel') return `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="9" fill="#d9cbb3"/>`;
+    if (h === 'ball') return `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="11" fill="#c8d84a"/>`;
+    if (h === 'bar') return seg([at[0], at[1] - 34], [at[0], at[1] + 34], 9, '#d0573a');
+    if (h === 'plate') return `<rect x="${(at[0] - 4).toFixed(1)}" y="${(at[1] - 26).toFixed(1)}" width="8" height="52" rx="2" fill="${C.db}"/>`;
+    if (h === 'rice') return `<rect x="${(at[0] - 34).toFixed(1)}" y="${(at[1] - 8).toFixed(1)}" width="80" height="50" rx="6" fill="#e9e2cf"/>`;
+    return '';
+  }
+  function handSide(p) {
+    // side view: forearm horizontal, wrist angle w (+ = bends down / flexion)
+    const w = d0(p.w), curl = d0(p.curl);
+    let s = '';
+    if (p.table) s += `<rect x="-95" y="11" width="98" height="10" rx="3" fill="${C.chair}"/>`;
+    s += seg([-85, 0], [-6, 0], 20, SK);
+    const pc = p.palm === 'up' ? SK2 : SK;
+    const A = [-6, 0], B = [A[0] + Math.cos(w * R) * 30, A[1] + Math.sin(w * R) * 30];
+    s += seg(A, B, 17, pc);
+    const fa = w + curl * 120;
+    const F = [B[0] + Math.cos(fa * R) * (24 - curl * 8), B[1] + Math.sin(fa * R) * (24 - curl * 8)];
+    s += seg(B, F, 12, pc);
+    const ta = w - 40 * (p.palm === 'up' ? -1 : 1);
+    const T0 = [A[0] + Math.cos(w * R) * 10, A[1] + Math.sin(w * R) * 10 + (p.palm === 'up' ? 8 : -8)];
+    s += seg(T0, [T0[0] + Math.cos(ta * R) * 17, T0[1] + Math.sin(ta * R) * 17], 8, pc);
+    if (p.hold) s = (p.hold === 'rice' ? holdObj([B[0], B[1]], 'rice') : '') + s + (p.hold !== 'rice' ? holdObj([(B[0] + F[0]) / 2, (B[1] + F[1]) / 2 + 2], p.hold) : '');
+    return s;
+  }
+  function handsPair(p) {
+    // two forearms meeting at the chest: prayer (hands up) or reverse (hands down)
+    const a = d0(p.a), dn = p.pair === 'reverse';
+    let s = '';
+    for (const m of [-1, 1]) {
+      const W0 = [m * 8, 0];
+      const E = [W0[0] + m * Math.cos(a * R) * 70, W0[1] + Math.sin(a * R) * 70];
+      s += seg(E, W0, 20, SK);
+      const H = [m * 8, dn ? 46 : -46];
+      s += seg(W0, H, 16, m < 0 ? SK : SK2);
+    }
+    return s;
+  }
+  function footSide(p) {
+    const ank = d0(p.ank), toes = d0(p.toes);
+    let s = '';
+    const fy = p.ball ? 34 : 22;
+    if (p.floor !== false) s += seg([-80, fy], [90, fy], 3, C.floor);
+    if (p.towel) s += `<path d="M-20 21 L${(30 - d0(p.towel)).toFixed(0)} 21 q8 -14 ${(20).toFixed(0)} 0 L90 21" fill="none" stroke="#d9cbb3" stroke-width="5"/>`;
+    s += seg([0, -80], [0, 0], 20, SK);
+    const heel = rotP([-8, 12], ank), ball = rotP([36, 12], ank);
+    s += seg(heel, ball, 15, SK);
+    const ta = ank + toes * -1;
+    const tip = [ball[0] + Math.cos(-ta * R + 0) * 0 + Math.cos(ta * R) * 13, ball[1] + Math.sin(ta * R) * 13];
+    s += seg(ball, tip, 10, SK);
+    if (p.ball) s += `<circle cx="14" cy="26" r="8" fill="#e8833a"/>`;
+    if (p.marble) s += `<circle cx="${(tip[0] + 3).toFixed(1)}" cy="${(tip[1] + 6).toFixed(1)}" r="5" fill="#4aa3c7"/>`;
+    if (p.arch) s += `<path d="M2 16 Q14 2 30 16" fill="none" stroke="${C.hi}" stroke-width="4"/>`;
+    return s;
+  }
+  function footTop(p) {
+    const sp = d0(p.spread);
+    let s = seg([0, 60], [0, -10], 40, SK);
+    const xs = [-16, -6, 3, 11, 18], ls = [20, 17, 15, 13, 11], rs = [7, 5.5, 5, 4.5, 4];
+    xs.forEach((x, i) => {
+      const a = (-90 + sp * (i - 1.2) * 0.6) * R;
+      const lifted = (p.lift === 'big' && i === 0) || (p.lift === 'four' && i > 0);
+      const b = [x, -14], e = [x + Math.cos(a) * ls[i], -14 + Math.sin(a) * ls[i]];
+      s += seg(b, e, rs[i] * 2, lifted ? C.hi : SK);
+    });
+    return s;
+  }
+  function closeup(view, p) {
+    if (view === 'handTop') return handTop(p);
+    if (view === 'hand') return handSide(p);
+    if (view === 'hands') return handsPair(p);
+    if (view === 'foot') return footSide(p);
+    if (view === 'footTop') return footTop(p);
+    return '';
+  }
+  function spinArrow(c, rx, ry, dir) {
+    const pts = []; const n = 22; const a0 = 200 * R, a1 = a0 + 290 * R * (dir || 1);
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push([c[0] + Math.cos(a) * rx, c[1] + Math.sin(a) * ry]); }
+    const d = 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+    const e = pts[n], f = pts[n - 2]; const ang = Math.atan2(e[1] - f[1], e[0] - f[0]);
+    const h1 = [e[0] - Math.cos(ang - 0.5) * 7, e[1] - Math.sin(ang - 0.5) * 7], h2 = [e[0] - Math.cos(ang + 0.5) * 7, e[1] - Math.sin(ang + 0.5) * 7];
+    return `<path d="${d}" fill="none" stroke="${C.arrow}" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M${h1[0].toFixed(1)} ${h1[1].toFixed(1)} L${e[0].toFixed(1)} ${e[1].toFixed(1)} L${h2[0].toFixed(1)} ${h2[1].toFixed(1)}" fill="none" stroke="${C.arrow}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
 
   function render(move, i, opts) {
     opts = opts || {};
     const P = prepare(move);
     const n = P.frames.length;
-    const J = P.frames[i % n];
     const t = P.t;
+    const wrap = (inner) => `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" class="fig"${opts.size ? ` width="${opts.size}"` : ''}>${inner}</svg>`;
+    if (P.close) {
+      const f = move.frames[i % n];
+      let inner = closeup(move.view, f);
+      if (f.spin) inner += spinArrow(f.spin.at || [0, 0], f.spin.rx || 30, f.spin.ry || 12, f.spin.dir);
+      return wrap(`<g transform="translate(100 ${move.view === 'foot' ? 95 : 85}) scale(${move.view === 'footTop' ? 1.1 : 0.95})">${inner}</g>`);
+    }
+    const J = P.frames[i % n];
     let body = scene(move, J, t);
     body += move.view === 'front' ? drawFront(move, J) : drawSide(move, J);
+    body += props(move, J);
+    const fr = move.frames[i % n];
+    const sp = fr.spin || move.spin;
+    if (sp && J[sp.at]) body += spinArrow([J[sp.at][0] + (sp.dx || 0), J[sp.at][1] + (sp.dy || 0)], sp.rx || 26, sp.ry || 9, sp.dir);
     if (move.track && opts.arrows !== false) {
       const nx = P.frames[(i + 1) % n];
       if (i + 1 < n || move.loopArrow) body += arrowPath(J[move.track], nx[move.track], move.bend);
     }
     const floor = move.crop === 'upper' ? '' : `<line x1="${(-t.tx / t.sc).toFixed(1)}" y1="0" x2="${((VW - t.tx) / t.sc).toFixed(1)}" y2="0" stroke="${C.floor}" stroke-width="${(2 / t.sc).toFixed(2)}"/>`;
-    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" class="fig"${opts.size ? ` width="${opts.size}"` : ''}><g transform="translate(${t.tx.toFixed(1)} ${t.ty.toFixed(1)}) scale(${t.sc.toFixed(3)})">${floor}${body}</g></svg>`;
+    let inset = '';
+    if (move.inset) {
+      const ins = move.inset, f = ins.frames[i % ins.frames.length];
+      let c = closeup(ins.view, f);
+      if (f.spin) c += spinArrow(f.spin.at || [0, 0], f.spin.rx || 30, f.spin.ry || 12, f.spin.dir);
+      const cx = ins.x || 152, cy = ins.y || 46, r = 42;
+      inset = `<defs><clipPath id="ic${move._id || (move._id = Math.random().toString(36).slice(2, 7))}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#fff" stroke="${C.arrow}" stroke-width="2"/><g clip-path="url(#ic${move._id})"><g transform="translate(${cx + (ins.view === 'hand' || ins.view === 'handTop' ? 10 : 0)} ${cy + (ins.view === 'foot' ? 4 : 0)}) scale(${ins.scale || (ins.view === 'hands' ? 0.55 : 0.62)})">${c}</g></g>`;
+    }
+    return wrap(`<g transform="translate(${t.tx.toFixed(1)} ${t.ty.toFixed(1)}) scale(${t.sc.toFixed(3)})">${floor}${body}</g>${inset}`);
   }
 
   const api = { render, prepare, C };
@@ -1258,6 +1445,8 @@ if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = B
     }).catch(() => { loadLib.p = null; });
     return loadLib.p;
   }
+  const specOf = (e) => (TITLE2APP[e.title] ? MOVE[TITLE2APP[e.title]] : e.fig || null);
+  const nFrames = (m) => Math.max(m.frames.length, m.inset ? m.inset.frames.length : 0);
   const bookOf = (id) => (BOOK[id] && LIBIDX[BOOK[id].t]) || null;
   function bookHTML(e, opt) {
     opt = opt || {};
@@ -1284,17 +1473,23 @@ if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = B
   function openEntry(title) {
     const e = LIBIDX[title]; if (!e) return;
     const appId = TITLE2APP[title];
+    const spec = specOf(e);
     closeSheet();
     document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" data-act="closesheet"><div class="sheet" data-stop="1">
       <div class="row between"><h2 style="margin:0">${esc(e.title)}</h2><button class="iconbtn" data-act="closesheet">${IC.x}</button></div>
-      ${appId ? `<div class="stage"><div id="efig">${fig(appId, 0)}</div></div>` : ''}
+      ${spec ? `<div class="stage" data-act="entrystep"><div id="efig">${FIG.render(spec, 0)}</div></div><div class="small center" style="margin-top:4px">Tap the picture to step through it.</div>` : ''}
       <div class="small mt"><b>Targets:</b> ${esc(e.targets || '')}</div>
       <div class="small"><b>Best for:</b> ${esc(e.best || '')} · <b>Time:</b> ${esc(e.time || '')}${e.gear ? ' · <b>Gear:</b> ' + esc(e.gear) : ''}</div>
       ${appId ? `<button class="btn block mt" data-act="practice" data-arg="${appId}">Practice now</button>` : ''}
       <div class="mt">${bookHTML(e, { how: true, openHow: true, easier: true })}</div>
       <div class="small mt muted">From The Movement Manual · ${esc(LIB.chapters[e.ch] || '')}</div>
     </div></div>`);
-    if (appId) { let i = 0; clearInterval(entryAnim); entryAnim = setInterval(() => { const el = document.getElementById('efig'); if (!el) return clearInterval(entryAnim); i = (i + 1) % MOVE[appId].frames.length; el.innerHTML = fig(appId, i); }, 1100); }
+    if (spec) {
+      let i = 0; const n = nFrames(spec);
+      const step = () => { const el = document.getElementById('efig'); if (!el) return clearInterval(entryAnim); i = (i + 1) % n; el.innerHTML = FIG.render(spec, i); };
+      clearInterval(entryAnim); entryAnim = setInterval(step, 1200);
+      openEntry.step = () => { clearInterval(entryAnim); step(); };
+    }
   }
 
   // ───────────────── moves tab ─────────────────
@@ -1316,8 +1511,8 @@ if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = B
     const list = libEntries();
     if (!LIB) return '<div class="small mt">Loading the Manual…</div>';
     return `<div class="small" style="margin:10px 0 4px">${list.length} entr${list.length === 1 ? 'y' : 'ies'}</div><div class="card list">` + list.slice(0, 150).map((e) => {
-      const a = TITLE2APP[e.title];
-      return `<div class="it" data-act="entry" data-arg="${esc(e.title)}">${a ? `<div class="th">${fig(a, 2, { arrows: false })}</div>` : `<div class="th" style="height:46px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink2)">Ch ${e.ch}</div>`}<div style="flex:1;min-width:0"><b style="font-size:15px">${esc(e.title)}</b><div class="small">${esc(e.time || '')}${e.gear && !/^none/i.test(e.gear) ? ' · ' + esc(e.gear.split(/[;(]/)[0]) : ''}</div></div></div>`;
+      const sp = specOf(e);
+      return `<div class="it" data-act="entry" data-arg="${esc(e.title)}">${sp ? `<div class="th">${FIG.render(sp, Math.min(2, nFrames(sp) - 1), { arrows: false })}</div>` : `<div class="th" style="height:46px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink2)">Ch ${e.ch}</div>`}<div style="flex:1;min-width:0"><b style="font-size:15px">${esc(e.title)}</b><div class="small">${esc(e.time || '')}${e.gear && !/^none/i.test(e.gear) ? ' · ' + esc(e.gear.split(/[;(]/)[0]) : ''}</div></div></div>`;
     }).join('') + (list.length > 150 ? '<div class="small" style="padding:10px 0">Narrow it down to see more.</div>' : '') + '</div>';
   }
   function viewManual() {
@@ -1459,7 +1654,7 @@ if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = B
       <h2>Safety</h2>
       <div class="card small">Aim for a gentle stretch, never sharp pain. Stop any move that causes pain, numbness or dizziness, and check with your doctor or a physical therapist about anything that keeps hurting.</div>
       <div class="mt2"><button class="btn warn block" data-act="erase">Erase all data</button></div>
-      <div class="small center mt">Daily Qi · v2</div>`;
+      <div class="small center mt">Daily Qi · v3</div>`;
   }
 
   // ───────────────── weight sheet ─────────────────
@@ -1779,6 +1974,7 @@ if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = B
     libmode: (a) => { UI.libMode = a; render(); },
     libkind: (a) => { UI.libKind = a; UI.libGroup = null; render(); },
     libgroup: (a) => { UI.libGroup = UI.libGroup === a ? null : a; const el = document.getElementById('liblist'); render(); },
+    entrystep: () => openEntry.step && openEntry.step(),
     entry: (a) => { if (LIB) openEntry(a); else loadLib().then(() => openEntry(a)); },
     practice: (a) => practice(a),
     movedetail: (a) => openMoveDetail(a),
