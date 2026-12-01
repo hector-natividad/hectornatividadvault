@@ -116,6 +116,14 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
 .mt{margin-top:14px}.mt2{margin-top:22px}
 .muted{opacity:.55}
 
+.bk{border-top:1px solid var(--line)}
+.bk summary{padding:11px 0;font-weight:600;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.bk summary::after{content:"+";color:var(--accent);font-weight:700}
+.bk[open] summary::after{content:"–"}
+.bk summary::-webkit-details-marker{display:none}
+.bkb{font-size:15px;padding-bottom:12px;color:var(--ink)}
+.bkb .cues{margin-top:0}
+
 </style>
 </head>
 <body>
@@ -249,6 +257,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
     }
     if (move.chair) x0 = Math.min(x0, -30);
+    if (move.wall) x0 = Math.min(x0, -30);
     if (move.tread) { x0 = Math.min(x0, -60); x1 = Math.max(x1, 70); y0 = Math.min(y0, -125); }
     let t;
     if (move.crop === 'upper') {
@@ -363,6 +372,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
         s += `<line x1="52" y1="${gy - 2}" x2="68" y2="${gy - 82}" stroke="${C.tread}" stroke-width="5" stroke-linecap="round"/>`;
         s += `<rect x="56" y="${gy - 96}" width="26" height="14" rx="4" fill="${C.tread}"/>`;
       }
+      if (move.wall) { const wx = Math.min(J.hip[0], J.sh[0]) - 13; s += `<rect x="${(wx - 8).toFixed(1)}" y="-170" width="8" height="170" fill="${C.chair}" opacity=".55"/>`; }
       if (move.chair) {
         const hx = J.hip[0], hy = J.hip[1] + 11;
         s += `<rect x="${(hx - 26).toFixed(1)}" y="${hy.toFixed(1)}" width="34" height="5" rx="2" fill="${C.chair}"/>`;
@@ -656,6 +666,91 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       cues: ['Stand near a wall or counter', 'Lift one knee to hip height', 'Eyes on a fixed spot, stand tall'],
       easier: 'Keep a fingertip on the wall.' },
 
+
+    // ───────── FROM THE MOVEMENT MANUAL ─────────
+    { id: 'bird_dog', name: 'Bird dog', cat: 'strength', areas: ['lowerBack', 'hips'],
+      mat: true, anchor: 'kN', track: 'hN', hi: ['thighF'], dose: { reps: 8, perSide: true },
+      base: { lean: 77, aF: 0, fF: 0, tN: 0, sN: -90, toeN: 90 },
+      frames: [
+        { aN: 0, fN: 0, tF: 0, sF: -90, toeF: 90 },
+        { aN: 55, fN: 60, tF: -45, sF: -95, toeF: 60 },
+        { aN: 100, fN: 100, tF: -93, sF: -93, toeF: 0 } ],
+      cues: ['Hands under shoulders, knees under hips', 'Reach one arm forward and the opposite leg back', 'Hips level, back flat, like balancing a cup on it'],
+      easier: 'Move only the leg, or only the arm.' },
+    { id: 'dead_bug', name: 'Dead bug', cat: 'strength', areas: ['lowerBack'],
+      mat: true, anchor: 'hip', track: 'hN', hi: ['torso'], dose: { reps: 8, perSide: true },
+      base: { lean: -90 },
+      frames: [
+        { aN: 180, fN: 180, aF: 180, fF: 180, tN: 180, sN: 90, tF: 180, sF: 90, toeN: 0, toeF: 0 },
+        { aN: -140, fN: -140, aF: 180, fF: 180, tN: 180, sN: 90, tF: 120, sF: 110, toeN: 0, toeF: 0 },
+        { aN: -95, fN: -95, aF: 180, fF: 180, tN: 180, sN: 90, tF: 97, sF: 95, toeN: 0, toeF: 0 } ],
+      cues: ['On your back, arms up, knees bent at 90°', 'Press your low back gently into the floor', 'Lower one arm and the opposite leg slowly, then switch'],
+      easier: 'Lower only the legs, one at a time, heel tapping the floor.' },
+    { id: 'wall_angels', name: 'Wall angels', cat: 'stretch', areas: ['shoulders', 'upperBack'],
+      view: 'front', track: 'hR', dose: { reps: 10 }, base: { tR: 3, sR: 3 },
+      frames: [ { aR: 60, fR: 168 }, { aR: 100, fR: 172 }, { aR: 148, fR: 156 } ],
+      cues: ['Back, head and arms against a wall', 'Start with arms in a "W", elbows bent', 'Slide arms up to a "Y" without arching the low back'],
+      easier: 'Stand a step away from the wall and do it in the air.' },
+    { id: 'rdl', name: 'Dumbbell Romanian deadlift', cat: 'strength', areas: ['hamstrings', 'hips', 'lowerBack'],
+      equip: 'db2', track: 'hip', hi: ['thighN'], dose: { reps: 10, wt: 'db' },
+      frames: [ { lean: 0 }, { lean: 45, head: -15, tN: 8, sN: -4 }, { lean: 75, head: -28, tN: 14, sN: -6 } ],
+      cues: ['Dumbbells in front of your thighs, soft knees', 'Push hips back; dumbbells slide down your legs', 'Stop at a hamstring stretch, flat back, then stand tall'],
+      easier: 'Stop the dumbbells at your knees.' },
+    { id: 'wall_sit', name: 'Wall sit', cat: 'strength', areas: ['quads'],
+      wall: true, anchor: 'hip', hi: ['thighN'], dose: { sec: 30 },
+      frames: [ { aN: 10, fN: 60, tN: 22, sN: 10 }, { aN: 10, fN: 60, tN: 55, sN: 6 }, { aN: 10, fN: 60, tN: 90, sN: 0 } ],
+      cues: ['Back flat against a wall, feet a step out', 'Slide down until knees are near 90°', 'Knees over ankles, breathe and hold'],
+      easier: 'Slide down only halfway.' },
+    { id: 'sphinx', name: 'Sphinx', cat: 'yoga', areas: ['lowerBack'],
+      mat: true, anchor: 'hip', track: 'head', dose: { sec: 40 },
+      base: { tN: -90, sN: -90, toeN: 90 },
+      frames: [ { lean: 90, aN: -140, fN: 10 }, { lean: 80, aN: -20, fN: 90 }, { lean: 68, head: -10, aN: 0, fN: 90 } ],
+      cues: ['Lie face down', 'Prop up on forearms, elbows under shoulders', 'Relax the belly and glutes, chest gently forward'],
+      easier: 'Put a pillow under your chest.' },
+    { id: 'chair_pose', name: 'Chair pose', cat: 'yoga', areas: ['quads', 'hips'],
+      track: 'hip', hi: ['thighN'], dose: { sec: 30 },
+      frames: [ { }, { aN: 168, fN: 172 }, { lean: 28, aN: 160, fN: 165, tN: 62, sN: -20 } ],
+      cues: ['Feet together or hip-width', 'Arms up, then sit back as if into a chair', 'Weight in the heels, chest lifted'],
+      easier: 'Hands on hips and a shallower sit.' },
+    { id: 'tree_pose', name: 'Tree pose', cat: 'yoga', areas: ['hips', 'calves'],
+      view: 'front', hi: ['thighL'], dose: { sec: 30, perSide: true }, base: { tR: 2, sR: 2 },
+      frames: [ { }, { tL: 62, sL: -72, aR: 32, fR: -128 }, { tL: 62, sL: -72, aR: 168, fR: 182 } ],
+      cues: ['Stand tall, weight on one foot', 'Place the other foot on the calf or inner thigh (never the knee)', 'Hands at chest, then reach up if steady'],
+      easier: 'Keep the toes of the lifted foot on the floor.' },
+    { id: 'forward_fold', name: 'Standing forward fold', cat: 'yoga', areas: ['hamstrings', 'lowerBack'],
+      track: 'head', hi: ['thighN'], dose: { sec: 40 },
+      frames: [ { }, { lean: 60, head: 0, tN: 5, sN: -3 }, { lean: 118, head: 15, aN: -12, fN: -14, tN: 12, sN: -6 } ],
+      cues: ['Feet hip-width, knees soft', 'Fold forward from the hips', 'Let the head hang heavy; bend knees as much as you need'],
+      easier: 'Rest your hands on a chair or your shins.' },
+    { id: 'garland', name: 'Garland (deep squat)', cat: 'yoga', areas: ['hips', 'calves', 'lowerBack'],
+      track: 'hip', dose: { sec: 40 },
+      frames: [ { aN: 30, fN: 150 }, { lean: 22, aN: 30, fN: 150, tN: 60, sN: -24, toeN: -24 }, { lean: 22, head: -5, aN: 35, fN: 150, tN: 102, sN: -36, toeN: -36 } ],
+      cues: ['Feet wider than hips, toes slightly out', 'Sink your hips all the way down', 'Palms together, elbows press the knees open'],
+      easier: 'Sit on a low block or put a folded towel under your heels.' },
+    { id: 'seated_fold', name: 'Seated forward fold', cat: 'yoga', areas: ['hamstrings', 'lowerBack'],
+      mat: true, anchor: 'hip', track: 'hN', hi: ['thighN'], dose: { sec: 45 },
+      base: { tN: 90, sN: 90, toeN: 0 },
+      frames: [ { aN: 0, fN: 0 }, { aN: 175, fN: 178 }, { lean: 62, head: 18, aN: 88, fN: 92 } ],
+      cues: ['Sit tall, legs straight out in front', 'Reach the arms up to lengthen the spine', 'Hinge forward from the hips, hands toward the feet'],
+      easier: 'Bend your knees or loop a towel around your feet.' },
+    { id: 'push_up', name: 'Push-up', cat: 'strength', areas: ['shoulders'],
+      mat: true, anchor: 'hN', track: 'sh', hi: ['armN'], dose: { reps: 8 },
+      frames: [
+        { lean: 73, aN: 0, fN: 0, tN: -73, sN: -73, toeN: 17 },
+        { lean: 77, aN: -35, fN: 0, tN: -75, sN: -75, toeN: 15 },
+        { lean: 80, aN: -70, fN: 0, tN: -78, sN: -78, toeN: 12 } ],
+      cues: ['Hands under shoulders, body in one straight line', 'Lower your chest, elbows angled back', 'Push the floor away to the top'],
+      easier: 'Knees down, or hands on a counter or wall.' },
+    { id: 'horse_stance', name: 'Horse stance', cat: 'qigong', areas: ['quads', 'hips'],
+      view: 'front', hi: ['thighR', 'thighL'], dose: { sec: 45 },
+      frames: [ { tR: 20, sR: 20 }, { tR: 42, sR: 8 }, { tR: 42, sR: 8, aR: 50, fR: -100 } ],
+      cues: ['Feet wide, toes forward', 'Sink as if sitting on a horse, knees out', 'Back tall, arms rounded, breathe low'],
+      easier: 'Stand taller, with a shallower bend.' },
+    { id: 'toe_raise', name: 'Toe raises', cat: 'balance', areas: ['calves'],
+      track: 'tN', hi: ['shinN'], dose: { reps: 15 },
+      frames: [ { }, { toeN: -25, toeF: -25 }, { toeN: -45, toeF: -45 } ],
+      cues: ['Stand tall, hand on a wall if needed', 'Lift your toes, heels stay down', 'Lower slowly'],
+      easier: 'Do it seated.' },
     // ───────── TREADMILL ─────────
     { id: 'walk', name: 'Treadmill walk', cat: 'cardio', areas: [], tread: true, anchor: 'hip', dose: { sec: 600 },
       frames: [
@@ -670,6 +765,10 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
   const api = { MOVES: M, MOVE: BY };
   if (typeof module !== 'undefined') module.exports = api; else Object.assign(root, api);
 })(this);
+
+/* app move → Movement Manual entry (x=1 same move, 0 related) */
+const BOOK = {"kb_swing": {"t": "Two-Handed Kettlebell Swing", "x": 1}, "goblet_squat": {"t": "Kettlebell Goblet Squat", "x": 1}, "kb_deadlift": {"t": "Kettlebell Deadlift", "x": 1}, "db_row": {"t": "One-Arm Dumbbell Row", "x": 0}, "db_press": {"t": "Dumbbell Shoulder Press", "x": 1}, "reverse_lunge": {"t": "Dumbbell Reverse Lunge", "x": 1}, "glute_bridge": {"t": "Glute Bridge", "x": 1}, "plank": {"t": "Plank Pose — Phalakasana", "x": 0}, "farmer_carry": {"t": "Kettlebell Farmer's Carry", "x": 0}, "cat_cow": {"t": "Cat-Cow", "x": 1}, "childs_pose": {"t": "Child's Pose", "x": 1}, "hip_flexor": {"t": "Half-Kneeling Hip Flexor Stretch", "x": 1}, "hamstring_hinge": {"t": "Standing Hamstring Stretch", "x": 1}, "quad_stretch": {"t": "Standing Quad Stretch", "x": 1}, "knee_to_chest": {"t": "Knees-to-Chest", "x": 0}, "arm_circles": {"t": "Shoulder CARs", "x": 0}, "side_bend": {"t": "Broomstick Side Bend", "x": 0}, "chest_opener": {"t": "Doorway Chest Stretch", "x": 0}, "downward_dog": {"t": "Downward-Facing Dog", "x": 1}, "cobra": {"t": "Cobra Pose — Bhujangasana", "x": 1}, "warrior2": {"t": "Warrior II (Virabhadrasana II)", "x": 1}, "wuji": {"t": "Standing Like a Tree (Zhan Zhuang) — Qi Gong", "x": 1}, "hold_sky": {"t": "Holding Up the Sky (Ba Duan Jin) — Qi Gong", "x": 1}, "draw_bow": {"t": "Drawing the Bow to Shoot the Hawk (Ba Duan Jin, Piece 2)", "x": 1}, "sep_heaven": {"t": "Separating Heaven and Earth (Ba Duan Jin, Piece 3)", "x": 1}, "bounce_heels": {"t": "Bouncing on the Toes (Ba Duan Jin, Piece 8)", "x": 1}, "neck_tilt": {"t": "Ear-to-Shoulder Stretch", "x": 1}, "shrug": {"t": "Desk Shoulder Reset", "x": 0}, "chin_tuck": {"t": "Chin Tuck", "x": 1}, "calf_raise": {"t": "Standing Calf Raise", "x": 1}, "single_leg": {"t": "Single-Leg Stand", "x": 1}, "walk": {"t": "Incline Walking (Treadmill)", "x": 0}, "bird_dog": {"t": "Bird Dog", "x": 1}, "dead_bug": {"t": "Dead Bug", "x": 1}, "wall_angels": {"t": "Wall Angels", "x": 1}, "rdl": {"t": "Dumbbell Romanian Deadlift", "x": 1}, "wall_sit": {"t": "Wall Sit", "x": 1}, "sphinx": {"t": "Sphinx Pose — Salamba Bhujangasana", "x": 1}, "chair_pose": {"t": "Chair Pose (Utkatasana)", "x": 1}, "tree_pose": {"t": "Tree Pose — Vrksasana", "x": 1}, "forward_fold": {"t": "Standing Forward Fold — Uttanasana", "x": 1}, "garland": {"t": "Garland Pose — Malasana (Deep Squat)", "x": 1}, "seated_fold": {"t": "Seated Forward Fold — Paschimottanasana", "x": 1}, "push_up": {"t": "Push-Up Progression — From Knees to Full", "x": 1}, "horse_stance": {"t": "Horse Stance (Ma Bu) — Qi Gong", "x": 1}, "toe_raise": {"t": "Toe Raises (Shin Strengthener)", "x": 1}};
+if (typeof module !== 'undefined') module.exports = { BOOK }; else this.BOOK = BOOK;
 
 /* Daily Qi — app logic */
 (function () {
@@ -826,12 +925,14 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
   function areaScore(m, areas) { return (m.areas || []).reduce((a, x) => a + (areas[x] || 0), 0); }
 
   const BUILD = {
-    strength(len, e) {
+    strength(len, e, areas, v) {
       const st = [];
       let rounds = len === 10 ? 2 : len === 20 ? 3 : 5; if (e && e <= 2) rounds = Math.max(1, rounds - 1);
-      let circ = ['kb_swing', 'goblet_squat', 'db_row', 'db_press'];
-      if (len >= 20) circ.push('glute_bridge');
-      if (len >= 40) circ.splice(2, 0, 'reverse_lunge');
+      // alternate two circuits so strength days don't repeat
+      let circ = v === 'B' ? ['kb_swing', 'rdl', 'push_up', 'db_row'] : ['kb_swing', 'goblet_squat', 'db_row', 'db_press'];
+      if (len >= 20) circ.push(v === 'B' ? 'dead_bug' : 'glute_bridge');
+      if (len >= 40) circ.splice(2, 0, v === 'B' ? 'wall_sit' : 'reverse_lunge');
+      if (len >= 40 && v === 'B') circ.push('bird_dog');
       if (e && e <= 2) circ = circ.map((x) => (x === 'kb_swing' ? 'kb_deadlift' : x));
       addMove(st, 'arm_circles', { sec: 30, label: 'Warm-up' });
       addMove(st, 'kb_deadlift', { reps: 8, label: 'Warm-up' });
@@ -869,7 +970,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     },
     stretch(len, e, areas) {
       areas = areas || {};
-      const pool = MOVES.filter((m) => (m.cat === 'stretch' || m.cat === 'yoga') && m.dose.sec);
+      const pool = MOVES.filter((m) => (m.cat === 'stretch' || m.cat === 'yoga') && m.dose.sec && !['chair_pose', 'tree_pose', 'warrior2'].includes(m.id));
       const hold = len === 40 ? 1.4 : len === 10 ? 0.85 : 1;
       const cost = (m) => (m.dose.sec * hold) * (m.dose.perSide ? 2 : 1) + 12;
       const ranked = pool.map((m) => ({ m, s: areaScore(m, areas) * 3 + (['cat_cow', 'hip_flexor', 'hamstring_hinge', 'childs_pose'].includes(m.id) ? 1 : 0) + Math.random() * 0.5 }))
@@ -888,15 +989,15 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       return st;
     },
     yoga(len) {
-      const flow = len === 10 ? ['cat_cow', 'downward_dog', 'cobra', 'childs_pose', 'hip_flexor']
-        : ['cat_cow', 'downward_dog', 'cobra', 'childs_pose', 'warrior2', 'hamstring_hinge', 'hip_flexor', 'knee_to_chest', 'childs_pose'];
-      const seq = len === 40 ? flow.concat(['cat_cow', 'downward_dog', 'cobra', 'warrior2', 'childs_pose']) : flow;
+      const flow = len === 10 ? ['cat_cow', 'downward_dog', 'forward_fold', 'cobra', 'childs_pose']
+        : ['cat_cow', 'downward_dog', 'forward_fold', 'chair_pose', 'warrior2', 'tree_pose', 'garland', 'sphinx', 'childs_pose', 'seated_fold', 'knee_to_chest'];
+      const seq = len === 40 ? flow.concat(['hip_flexor', 'downward_dog', 'cobra', 'childs_pose']) : flow;
       const make = (hold) => { const st = []; seq.forEach((id, i) => { addMove(st, id, { sec: Math.round(MOVE[id].dose.sec * hold / 5) * 5, sideRest: 5 }); if (i < seq.length - 1) rest(st, 8, 'Flow into the next pose'); }); return st; };
       const first = make(1);
       return make(Math.min(2.5, Math.max(1, (len * 60) / estSec(first))));
     },
     qigong(len) {
-      const seq = ['wuji', 'hold_sky', 'draw_bow', 'sep_heaven', 'bounce_heels', 'wuji'];
+      const seq = len >= 20 ? ['wuji', 'hold_sky', 'draw_bow', 'sep_heaven', 'horse_stance', 'bounce_heels', 'wuji'] : ['wuji', 'hold_sky', 'draw_bow', 'sep_heaven', 'bounce_heels', 'wuji'];
       const base = seq.reduce((a, id) => a + MOVE[id].dose.sec, 0) + 90;
       const k = (len * 60) / base;
       const st = [];
@@ -931,8 +1032,10 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
   }
   function makePlan(type, len, ci) {
     const e = ci ? ci.energy : 3, areas = ci ? ci.areas : {};
-    const steps = BUILD[type](len, e, areas);
-    return { type, len, steps };
+    let v;
+    if (type === 'strength') { const l = lastOf('strength'); v = l && l.variant === 'A' ? 'B' : 'A'; }
+    const steps = BUILD[type](len, e, areas, v);
+    return { type, len, steps, variant: v };
   }
 
   // ───────────────── suggestions ─────────────────
@@ -1142,11 +1245,96 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       <div class="center mt">${isFav ? `<button class="link" data-act="unfav" data-arg="${v.fav}">Remove from favorites</button>` : `<button class="link" data-act="savefav">★ Save as favorite</button>`}</div>`;
   }
 
+  // ───────────────── The Movement Manual (library.json) ─────────────────
+  let LIB = null; const LIBIDX = {}; const TITLE2APP = {};
+  for (const k in BOOK) if (BOOK[k].x) TITLE2APP[BOOK[k].t] = k;
+  function loadLib() {
+    if (LIB) return Promise.resolve(LIB);
+    if (loadLib.p) return loadLib.p;
+    loadLib.p = fetch('library.json').then((r) => r.json()).then((d) => {
+      LIB = d; d.entries.forEach((e) => (LIBIDX[e.title] = e));
+      if (UI.tab === 'moves' && !RUN && !UI.view) render();
+      return d;
+    }).catch(() => { loadLib.p = null; });
+    return loadLib.p;
+  }
+  const bookOf = (id) => (BOOK[id] && LIBIDX[BOOK[id].t]) || null;
+  function bookHTML(e, opt) {
+    opt = opt || {};
+    const sec = (t, b, open) => `<details class="bk" ${open ? 'open' : ''}><summary>${t}</summary><div class="bkb">${b}</div></details>`;
+    let h = '';
+    if (opt.how && e.how) h += sec('Step by step', '<ol class="cues">' + e.how.map((x) => `<li>${esc(x)}</li>`).join('') + '</ol>', opt.openHow);
+    if (e.feel) h += sec('What it should feel like', esc(e.feel), !opt.openHow);
+    if (e.mistakes && e.mistakes.length) h += sec('Common mistakes', '<ul class="cues">' + e.mistakes.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>');
+    if (opt.easier && e.easier) h += sec('Easier', esc(e.easier));
+    if (e.harder) h += sec('Harder', esc(e.harder));
+    if (e.watch) h += sec('Watch out', esc(e.watch));
+    if (e.use) h += sec('Use it when', esc(e.use));
+    return h;
+  }
+  const CAT2TYPE = { strength: 'strength', stretch: 'stretch', yoga: 'yoga', qigong: 'qigong', desk: 'desk', balance: 'balance', cardio: 'treadmill' };
+  function practice(id) {
+    const m = MOVE[id]; const steps = [];
+    addMove(steps, id, { sideRest: 5 });
+    closeSheet();
+    startPlan({ type: CAT2TYPE[m.cat] || 'stretch', len: 10, steps, single: true });
+  }
+
+  let entryAnim = null;
+  function openEntry(title) {
+    const e = LIBIDX[title]; if (!e) return;
+    const appId = TITLE2APP[title];
+    closeSheet();
+    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" data-act="closesheet"><div class="sheet" data-stop="1">
+      <div class="row between"><h2 style="margin:0">${esc(e.title)}</h2><button class="iconbtn" data-act="closesheet">${IC.x}</button></div>
+      ${appId ? `<div class="stage"><div id="efig">${fig(appId, 0)}</div></div>` : ''}
+      <div class="small mt"><b>Targets:</b> ${esc(e.targets || '')}</div>
+      <div class="small"><b>Best for:</b> ${esc(e.best || '')} · <b>Time:</b> ${esc(e.time || '')}${e.gear ? ' · <b>Gear:</b> ' + esc(e.gear) : ''}</div>
+      ${appId ? `<button class="btn block mt" data-act="practice" data-arg="${appId}">Practice now</button>` : ''}
+      <div class="mt">${bookHTML(e, { how: true, openHow: true, easier: true })}</div>
+      <div class="small mt muted">From The Movement Manual · ${esc(LIB.chapters[e.ch] || '')}</div>
+    </div></div>`);
+    if (appId) { let i = 0; clearInterval(entryAnim); entryAnim = setInterval(() => { const el = document.getElementById('efig'); if (!el) return clearInterval(entryAnim); i = (i + 1) % MOVE[appId].frames.length; el.innerHTML = fig(appId, i); }, 1100); }
+  }
+
   // ───────────────── moves tab ─────────────────
   const CATS = [['all', 'All'], ['strength', 'Strength'], ['stretch', 'Stretch'], ['yoga', 'Yoga'], ['qigong', 'Qi gong'], ['desk', 'Desk'], ['balance', 'Balance']];
+  const FKINDS = [['Body Part', 'Body part'], ['Goal', 'Goal'], ['Sport', 'Sport'], ['Time', 'Time'], ['Chapter', 'Chapter']];
+  function libEntries() {
+    if (!LIB) return [];
+    const words = (UI.libQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const kind = UI.libKind || 'Body Part';
+    let list = LIB.entries;
+    if (UI.libGroup) {
+      if (kind === 'Chapter') list = list.filter((e) => String(e.ch) === UI.libGroup);
+      else { const names = new Set((LIB.finders[kind] || {})[UI.libGroup] || []); list = list.filter((e) => names.has(e.title)); }
+    }
+    if (words.length) list = list.filter((e) => { const hay = (e.title + ' ' + (e.targets || '') + ' ' + (e.use || '') + ' ' + (e.watch || '') + ' ' + (e.best || '')).toLowerCase(); return words.every((w) => hay.includes(w)); });
+    return list;
+  }
+  function libListHTML() {
+    const list = libEntries();
+    if (!LIB) return '<div class="small mt">Loading the Manual…</div>';
+    return `<div class="small" style="margin:10px 0 4px">${list.length} entr${list.length === 1 ? 'y' : 'ies'}</div><div class="card list">` + list.slice(0, 150).map((e) => {
+      const a = TITLE2APP[e.title];
+      return `<div class="it" data-act="entry" data-arg="${esc(e.title)}">${a ? `<div class="th">${fig(a, 2, { arrows: false })}</div>` : `<div class="th" style="height:46px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink2)">Ch ${e.ch}</div>`}<div style="flex:1;min-width:0"><b style="font-size:15px">${esc(e.title)}</b><div class="small">${esc(e.time || '')}${e.gear && !/^none/i.test(e.gear) ? ' · ' + esc(e.gear.split(/[;(]/)[0]) : ''}</div></div></div>`;
+    }).join('') + (list.length > 150 ? '<div class="small" style="padding:10px 0">Narrow it down to see more.</div>' : '') + '</div>';
+  }
+  function viewManual() {
+    loadLib();
+    const kind = UI.libKind || 'Body Part';
+    const groups = !LIB ? [] : kind === 'Chapter' ? Object.entries(LIB.chapters).filter(([k]) => LIB.entries.some((e) => String(e.ch) === k)).map(([k, v]) => [k, k + '. ' + v]) : Object.keys(LIB.finders[kind] || {}).map((g) => [g, g]);
+    return `<input id="libq" class="inp mt" placeholder="Search: hips, tennis elbow, desk…" value="${esc(UI.libQ || '')}" style="width:100%">
+      <div class="seg mt">${FKINDS.map(([k, n]) => `<button data-act="libkind" data-arg="${k}" class="${kind === k ? 'on' : ''}" style="font-size:13px">${n}</button>`).join('')}</div>
+      <div class="chips mt">${groups.map(([k, n]) => `<button class="chip ${UI.libGroup === k ? 'on' : ''}" data-act="libgroup" data-arg="${esc(k)}" style="min-height:36px;font-size:14px">${esc(n)}</button>`).join('')}</div>
+      <div id="liblist">${libListHTML()}</div>`;
+  }
   function viewMoves() {
     const list = MOVES.filter((m) => m.id !== 'walk' && (UI.moveCat === 'all' || m.cat === UI.moveCat));
-    return `<h1>Moves</h1><div class="sub">Tap any move to see how it's done.</div>
+    const mode = UI.libMode || 'moves';
+    const head = `<h1>Moves</h1><div class="seg mt"><button data-act="libmode" data-arg="moves" class="${mode === 'moves' ? 'on' : ''}">With pictures (${MOVES.length - 1})</button><button data-act="libmode" data-arg="manual" class="${mode === 'manual' ? 'on' : ''}">The Manual${LIB ? ' (' + LIB.entries.length + ')' : ''}</button></div>`;
+    if (mode === 'manual') return head + viewManual();
+    return head + `<div class="sub mt">Tap any move to see how it's done.</div>
       <div class="chips mt">${CATS.map(([k, n]) => `<button class="chip ${UI.moveCat === k ? 'on' : ''}" data-act="movecat" data-arg="${k}">${n}</button>`).join('')}</div>
       <div class="grid2 mt">${list.map((m) => `<button class="tile" data-act="movedetail" data-arg="${m.id}">${fig(m.id, 2, { arrows: false })}<b>${esc(m.name)}</b><span class="small">${(m.areas || []).map((a) => AREA[a]).join(', ')}</span></button>`).join('')}</div>`;
   }
@@ -1164,6 +1352,10 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       <div class="dose mt">${doseStr}${(m.areas || []).length ? ' · ' + m.areas.map((a) => AREA[a]).join(', ') : ''}</div>
       <ol class="cues">${m.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
       <div class="easier"><b>Easier:</b> ${esc(m.easier)}</div>
+      ${m.id !== 'walk' ? `<button class="btn block mt" data-act="practice" data-arg="${id}">Practice now</button>` : ''}
+      ${(() => { const b = BOOK[id], e = bookOf(id); if (!b || !e) return ''; return b.x
+        ? `<h3 class="mt2">From The Movement Manual</h3>${bookHTML(e, { how: true })}`
+        : `<button class="btn soft block mt" data-act="entry" data-arg="${esc(b.t)}">Related in the Manual: ${esc(b.t)}</button>`; })()}
     </div></div>`;
     closeSheet();
     document.body.insertAdjacentHTML('beforeend', html);
@@ -1177,7 +1369,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     clearInterval(detailAnim); detailAnim = setInterval(() => step(false), 1100);
     openMoveDetail.step = step;
   }
-  function closeSheet() { document.querySelectorAll('.sheet-bg').forEach((x) => x.remove()); clearInterval(detailAnim); detailAnim = null; }
+  function closeSheet() { document.querySelectorAll('.sheet-bg').forEach((x) => x.remove()); clearInterval(detailAnim); detailAnim = null; clearInterval(typeof entryAnim !== 'undefined' ? entryAnim : 0); }
 
   // ───────────────── progress tab ─────────────────
   function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
@@ -1267,7 +1459,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
       <h2>Safety</h2>
       <div class="card small">Aim for a gentle stretch, never sharp pain. Stop any move that causes pain, numbness or dizziness, and check with your doctor or a physical therapist about anything that keeps hurting.</div>
       <div class="mt2"><button class="btn warn block" data-act="erase">Erase all data</button></div>
-      <div class="small center mt">Daily Qi · v1</div>`;
+      <div class="small center mt">Daily Qi · v2</div>`;
   }
 
   // ───────────────── weight sheet ─────────────────
@@ -1343,6 +1535,8 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
         <div class="dose" style="font-size:16px">${st.k === 'move' ? st.reps + ' reps' + (st.wt ? ' · ' + st.wt + ' lb' : '') : (st.sec >= 60 ? mmss(st.sec) + ' min' : st.sec + ' seconds')}</div>
         <ol class="cues">${m.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
         <div class="easier"><b>Easier:</b> ${esc(m.easier)}</div>
+        ${(() => { const e = BOOK[st.id] && BOOK[st.id].x && bookOf(st.id); return e && e.feel ? `<div class="easier"><b>Should feel like:</b> ${esc(e.feel.split(/(?<=\.)\s/)[0])}</div>` : ''; })()}
+        <div style="margin-top:6px"><button class="link" data-act="movedetail" data-arg="${st.id}">More about this move ›</button></div>
         <div class="pfoot">
           ${st.k === 'move'
             ? `<button class="btn block" data-act="pdone" style="background:${T.color};min-height:58px;font-size:19px">Done</button>
@@ -1465,7 +1659,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     const r = exitRun();
     const dur = Math.round((Date.now() - r.t0) / 1000);
     if (!r.sets.length && dur < 45) { UI.view = null; render(); toast('Session ended. Nothing logged.'); return; }
-    const sess = { id: uid(), ts: r.t0, type: r.plan.type, len: r.plan.len, dur, sets: r.sets, before: r.before, after: null };
+    const sess = { id: uid(), ts: r.t0, type: r.plan.type, len: r.plan.len, variant: r.plan.variant, dur, sets: r.sets, before: r.before, after: null };
     S.sessions.push(sess); save();
     UI.view = { name: 'summary', sid: sess.id, plan: r.plan, meta: r.meta, after: { energy: 0, tight: null }, notes: null };
     SND.play(TYPES[r.plan.type].sound, 'end');
@@ -1582,6 +1776,11 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     unfav: (a) => { S.favorites = S.favorites.filter((f) => f.id !== a); save(); UI.view = null; render(); toast('Removed from favorites'); },
     start: () => { const v = UI.view; startPlan(v.plan, { fav: v.fav }); },
     movecat: (a) => { UI.moveCat = a; render(); },
+    libmode: (a) => { UI.libMode = a; render(); },
+    libkind: (a) => { UI.libKind = a; UI.libGroup = null; render(); },
+    libgroup: (a) => { UI.libGroup = UI.libGroup === a ? null : a; const el = document.getElementById('liblist'); render(); },
+    entry: (a) => { if (LIB) openEntry(a); else loadLib().then(() => openEntry(a)); },
+    practice: (a) => practice(a),
     movedetail: (a) => openMoveDetail(a),
     detailstep: () => openMoveDetail.step && openMoveDetail.step(true),
     closesheet: () => closeSheet(),
@@ -1663,6 +1862,9 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
     S.favorites.push(f); save(); toast('Saved "' + name + '" to favorites');
     if (UI.view && UI.view.name === 'preview') { UI.view.fav = f.id; render(); }
   }
+  document.addEventListener('input', (ev) => {
+    if (ev.target.id === 'libq') { UI.libQ = ev.target.value; const el = document.getElementById('liblist'); if (el) el.innerHTML = libListHTML(); }
+  });
   document.addEventListener('change', (ev) => {
     const id = ev.target.id;
     if (id === 'voicesel') { S.settings.voiceName = ev.target.value; save(); }
@@ -1674,6 +1876,7 @@ select,.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);ba
   // service worker for offline
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  loadLib();
   window.__DQ = { S, BUILD, suggest, makePlan, estSec }; // for testing
   render();
 })();
